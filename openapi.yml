@@ -10,7 +10,7 @@ info:
   license:
     name: MIT
     url: https://github.com/invoicetronic/openapi/blob/main/LICENSE
-  version: '1.21.1'
+  version: '1.21.2'
 paths:
   '/company/{id}':
     get:
@@ -156,6 +156,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
     post:
       tags:
         - company
@@ -235,7 +241,7 @@ paths:
       tags:
         - export
       summary: Export invoices as a ZIP archive
-      description: "Export invoices as a ZIP archive of FatturaPA XML files, suitable for import into accounting software (TeamSystem, Zucchetti, etc.).\n\n**Sent invoices** are only included when they have reached a definitive state (e.g., `Consegnato` for private recipients, `AccettatoDalDestinatario`, `DecorrenzaTermini`, etc.). Invoices still being processed by SDI are excluded.\n\n**Received invoices** are always included. Unread invoices are automatically marked as read and counted as operations.\n\n### Period filters\n\nYou can filter by period using either:\n- `year` + `month` (e.g., `year=2026&month=3` for March 2026)\n- `year` + `quarter` (e.g., `year=2026&quarter=1` for Q1 Jan-Mar)\n- `document_date_from` / `document_date_to` for a custom date range\n\nThese options are mutually exclusive. The `year` parameter alone is not valid and requires either `month` or `quarter`.\n\n### Response\n\nReturns `200` with a ZIP archive, or `204 No Content` if no invoices match the given filters. Files in the archive are organized by company VAT number (`{vat}/send/`, `{vat}/receive/`).\n\n### Rate limiting\n\nThis endpoint has a dedicated rate limit: only one export request per user can be processed at a time. Concurrent requests will receive a `429 Too Many Requests` response."
+      description: "Export invoices as a ZIP archive of FatturaPA XML files, suitable for import into accounting software (TeamSystem, Zucchetti, etc.).\n\n**Sent invoices** are only included when they have reached a definitive state (e.g., `Consegnato` for private recipients, `AccettatoDalDestinatario`, `DecorrenzaTermini`, etc.). Invoices still being processed by SDI are excluded.\n\n**Received invoices** are always included. Unread invoices are automatically marked as read and counted as operations. If the export holds more unread received invoices than the operations left on the account, the request is rejected with `403` and `code` = `insufficient_operations`, as `GET /receive` does: narrow the period or the company, export only sent invoices (`type=send`), or purchase a new tier.\n\n### Period filters\n\nYou can filter by period using either:\n- `year` + `month` (e.g., `year=2026&month=3` for March 2026)\n- `year` + `quarter` (e.g., `year=2026&quarter=1` for Q1 Jan-Mar)\n- `document_date_from` / `document_date_to` for a custom date range\n\nThese options are mutually exclusive. The `year` parameter alone is not valid and requires either `month` or `quarter`.\n\n### Response\n\nReturns `200` with a ZIP archive, or `204 No Content` if no invoices match the given filters. Files in the archive are organized by company VAT number (`{vat}/send/`, `{vat}/receive/`).\n\n### Rate limiting\n\nThis endpoint has a dedicated rate limit: only one export request per user can be processed at a time. Concurrent requests will receive a `429 Too Many Requests` response."
       parameters:
         - name: type
           in: query
@@ -281,6 +287,12 @@ paths:
           description: No Content
         '400':
           description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
           content:
             application/problem+json:
               schema:
@@ -426,6 +438,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   '/receive/{id}':
     get:
       tags:
@@ -535,7 +553,7 @@ paths:
       tags:
         - receive
       summary: List incoming invoices
-      description: "Retrieve a paginated list of receive invoices. Results can be filtered by various criteria such as company, date ranges, sender, document number, and free-text search (`q`). Returns invoice metadata; set `include_payload` to true to include the full invoice content. Invoices are marked as read (`is_read` = true) only when `include_payload` is true.\n\n**Receive** invoices are inbound purchase invoices received from suppliers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 24 hours in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).\n\nInbound invoices are routed to your account via the recipient VAT number, or its fiscal code when the invoice has no VAT number, so the recipient company must exist in Invoicetronic for the invoice to be matched. If an invoice arrives before its company has been registered, it is held by our SDI infrastructure and automatically re-processed once the company is created—no invoice is lost. See [Prerequisites](https://invoicetronic.com/en/docs/prerequisites/) for the recommended setup order.\n\nThe `payload` is returned as plain XML text (`encoding` = `Xml`) when the original file is an XML encoded in UTF-8. Signed files (`.p7m`) and XML files in another encoding, such as ISO-8859-1 or windows-1252, are returned in Base64 (`encoding` = `Base64`) with the original file bytes: decode them before reading or storing the file. Always check `encoding` rather than the file extension.\n"
+      description: "Retrieve a paginated list of receive invoices. Results can be filtered by various criteria such as company, date ranges, sender, document number, and free-text search (`q`). Returns invoice metadata; set `include_payload` to true to include the full invoice content. Invoices are marked as read (`is_read` = true) only when `include_payload` is true. Each unread invoice returned with its payload counts as one operation: if the page holds more unread invoices than the operations left on the account, the request is rejected with `403` and `code` = `insufficient_operations`, and nothing is marked as read. Request a smaller `page_size`, or purchase a new tier.\n\n**Receive** invoices are inbound purchase invoices received from suppliers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 24 hours in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).\n\nInbound invoices are routed to your account via the recipient VAT number, or its fiscal code when the invoice has no VAT number, so the recipient company must exist in Invoicetronic for the invoice to be matched. If an invoice arrives before its company has been registered, it is held by our SDI infrastructure and automatically re-processed once the company is created—no invoice is lost. See [Prerequisites](https://invoicetronic.com/en/docs/prerequisites/) for the recommended setup order.\n\nThe `payload` is returned as plain XML text (`encoding` = `Xml`) when the original file is an XML encoded in UTF-8. Signed files (`.p7m`) and XML files in another encoding, such as ISO-8859-1 or windows-1252, are returned in Base64 (`encoding` = `Base64`) with the original file bytes: decode them before reading or storing the file. Always check `encoding` rather than the file extension.\n"
       parameters:
         - name: company_id
           in: query
@@ -882,6 +900,12 @@ paths:
           description: Not Found
         '400':
           description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
           content:
             application/problem+json:
               schema:
@@ -1815,6 +1839,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   '/webhook/{id}':
     get:
       tags:
@@ -1939,6 +1969,12 @@ paths:
           description: Not Found
         '400':
           description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
           content:
             application/problem+json:
               schema:
@@ -2085,6 +2121,12 @@ paths:
           description: Not Found
         '400':
           description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden
           content:
             application/problem+json:
               schema:
