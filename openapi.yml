@@ -10,7 +10,7 @@ info:
   license:
     name: MIT
     url: https://github.com/invoicetronic/openapi/blob/main/LICENSE
-  version: '1.21.0'
+  version: '1.21.1'
 paths:
   '/company/{id}':
     get:
@@ -728,7 +728,7 @@ paths:
       tags:
         - send
       summary: Get a send invoice payload by id
-      description: "Retrieve only the payload of a send invoice, without the full invoice metadata.\nThis is useful when you already have the invoice metadata and only need the XML content.\n\nThe response is a `text/plain` string, identical to the `payload` field returned\nby the standard GET endpoint with `include_payload=true`. Depending on how the invoice\nwas originally submitted, the payload may be Base64-encoded or plain XML.\n"
+      description: "Retrieve only the payload of a send invoice, without the full invoice metadata.\nThis is useful when you already have the invoice metadata and only need the XML content.\n\nThe response is a `text/plain` string, identical to the `payload` field returned\nby the standard GET endpoint with `include_payload=true`.\n\nThe payload is plain XML text or Base64 of the file bytes, as described by the `encoding` field of the invoice metadata. Signed files (`.p7m`) and XML files in an encoding other than UTF-8, such as ISO-8859-1 or windows-1252, are returned in Base64 with the bytes that are transmitted to SDI, even when they were submitted as plain XML text. When the file name is assigned by Invoicetronic, the XML is rebuilt and returned as UTF-8 text.\n"
       parameters:
         - name: id
           in: path
@@ -3295,7 +3295,7 @@ components:
         payload:
           minLength: 1
           type: string
-          description: 'Invoice file content, as plain XML text or Base64 of the original file bytes, as described by `encoding`. On send, it can be Base64 encoded or plain XML. Received signed files (.p7m) and XML files in an encoding other than UTF-8 are returned in Base64. It is guaranteed to be encrypted at rest.'
+          description: 'Invoice file content, as plain XML text or Base64 of the original file bytes, as described by `encoding`. On send, it can be Base64 encoded or plain XML. Signed files (.p7m) and XML files in an encoding other than UTF-8, such as windows-1252, are stored and returned in Base64, sent or received: plain XML text declaring another encoding is converted to the bytes of that encoding. It is guaranteed to be encrypted at rest.'
           example: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cDpGYXR0dXJhRWxldHRyb25pY2EgLi4uPjwvcDpGYXR0dXJhRWxldHRyb25pY2E+
         last_update:
           type: string
@@ -3453,7 +3453,7 @@ components:
         payload:
           minLength: 1
           type: string
-          description: 'Invoice file content, as plain XML text or Base64 of the original file bytes, as described by `encoding`. On send, it can be Base64 encoded or plain XML. Received signed files (.p7m) and XML files in an encoding other than UTF-8 are returned in Base64. It is guaranteed to be encrypted at rest.'
+          description: 'Invoice file content, as plain XML text or Base64 of the original file bytes, as described by `encoding`. On send, it can be Base64 encoded or plain XML. Signed files (.p7m) and XML files in an encoding other than UTF-8, such as windows-1252, are stored and returned in Base64, sent or received: plain XML text declaring another encoding is converted to the bytes of that encoding. It is guaranteed to be encrypted at rest.'
           example: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cDpGYXR0dXJhRWxldHRyb25pY2EgLi4uPjwvcDpGYXR0dXJhRWxldHRyb25pY2E+
         last_update:
           type: string
